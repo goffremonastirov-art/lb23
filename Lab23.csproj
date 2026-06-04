@@ -1,0 +1,134 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace Lab23
+{
+    public partial class Form1 : Form
+    {
+        private float R = 120f;
+        private float r = 40f;
+        private float scale = 2.0f;
+
+        public Form1()
+        {
+            InitializeComponent();
+
+            this.DoubleBuffered = true;
+
+            textBox1.Text = R.ToString();
+            textBox2.Text = r.ToString();
+            textBox3.Text = scale.ToString();
+
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            if (float.TryParse(textBox1.Text, out float parsedR) &&
+                float.TryParse(textBox2.Text, out float parsedr))
+            {
+                if (parsedR == 0)
+                {
+                    MessageBox.Show("Помилка: Коефіцієнт R не може дорівнювати 0 (ділення на нуль при розрахунку m)!", "Помилка");
+                    return;
+                }
+
+                R = parsedR;
+                r = parsedr;
+
+                if (float.TryParse(textBox3.Text, out float parsedScale) && parsedScale > 0)
+                {
+                    scale = parsedScale;
+                }
+
+                this.Invalidate();
+            }
+            else
+            {
+                MessageBox.Show("Будь ласка, введіть коректні числові значення коефіцієнтів.", "Помилка введення");
+            }
+        }
+
+        private void Form1_Paint(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.Clear(Color.White);
+
+            int centerX = this.ClientSize.Width / 2;
+            int centerY = this.ClientSize.Height / 2;
+
+            Pen axisPen = new Pen(Color.DarkGray, 1);
+            Pen graphPen = new Pen(Color.Crimson, 2);
+            Font font = new Font("Arial", 9);
+            Brush brush = Brushes.Black;
+
+            g.DrawLine(axisPen, 0, centerY, this.ClientSize.Width, centerY);
+            g.DrawLine(axisPen, centerX, 0, centerX, this.ClientSize.Height);
+
+            g.DrawString("X", font, brush, this.ClientSize.Width - 25, centerY - 20);
+            g.DrawString("Y", font, brush, centerX + 10, 5);
+
+            int step = 50;
+            for (int i = step; i < this.ClientSize.Width; i += step)
+            {
+                g.DrawLine(axisPen, i, centerY - 3, i, centerY + 3);
+                if (i != centerX)
+                {
+                    float val = (i - centerX) / scale;
+                    g.DrawString(val.ToString("F0"), font, brush, i - 10, centerY + 5);
+                }
+            }
+            for (int i = step; i < this.ClientSize.Height; i += step)
+            {
+                g.DrawLine(axisPen, centerX - 3, i, centerX + 3, i);
+                if (i != centerY)
+                {
+                    float val = (centerY - i) / scale;
+                    g.DrawString(val.ToString("F0"), font, brush, centerX + 7, i - 7);
+                }
+            }
+
+            List<PointF> points = new List<PointF>();
+            float m = r / R;
+
+            float tMax = (float)(2 * Math.PI * 10);
+            float tStep = 0.02f;
+
+            for (float t = 0; t <= tMax; t += tStep)
+            {
+                float xVal = (float)((R - m * R) * Math.Cos(m * t) + m * Math.Cos(t - m * t));
+                float yVal = (float)((R - m * R) * Math.Sin(m * t) - m * Math.Sin(t - m * t));
+
+                if (float.IsNaN(xVal) || float.IsNaN(yVal) || float.IsInfinity(xVal) || float.IsInfinity(yVal))
+                    continue;
+
+                float screenX = centerX + (xVal * scale);
+                float screenY = centerY - (yVal * scale);
+
+                points.Add(new PointF(screenX, screenY));
+            }
+
+            if (points.Count > 1)
+            {
+                g.DrawLines(graphPen, points.ToArray());
+            }
+        }
+
+        private void textBox2_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void label1_Click(object sender, EventArgs e)
+        {
+
+        }
+    }
+}
